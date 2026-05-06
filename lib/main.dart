@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 void main() {
   runApp(const ResepNusantaraApp());
@@ -49,6 +50,8 @@ class ResepNusantaraApp extends StatelessWidget {
         '/login': (_) => const LoginPage(),
         '/beranda': (_) => const BerandaPage(),
         '/simpan-resep': (_) => const SimpanResepPage(),
+        '/simpanan-menu': (_) => const SimpananMenuPage(),
+        '/profil': (_) => const ProfilPage(),
       },
       onGenerateRoute: (settings) {
         if (settings.name == '/lihat-resep') {
@@ -336,9 +339,14 @@ class BerandaPage extends StatelessWidget {
         title: const Text('Beranda'),
         actions: [
           IconButton(
-            tooltip: 'Simpan Resep',
-            onPressed: () => Navigator.pushNamed(context, '/simpan-resep'),
+            tooltip: 'Simpanan Menu',
+            onPressed: () => Navigator.pushNamed(context, '/simpanan-menu'),
             icon: const Icon(Icons.bookmark_outline),
+          ),
+          IconButton(
+            tooltip: 'Profil',
+            onPressed: () => Navigator.pushNamed(context, '/profil'),
+            icon: const Icon(Icons.person_outline),
           ),
         ],
       ),
@@ -353,6 +361,26 @@ class BerandaPage extends StatelessWidget {
               width: double.infinity,
               fit: BoxFit.cover,
             ),
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: () => Navigator.pushNamed(context, '/simpan-resep'),
+                  icon: const Icon(Icons.bookmark_add_outlined),
+                  label: const Text('Simpan Resep'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => Navigator.pushNamed(context, '/profil'),
+                  icon: const Icon(Icons.person_outline),
+                  label: const Text('Profil'),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 18),
           Text(
@@ -458,6 +486,17 @@ class LihatResepPage extends StatelessWidget {
     savedRecipes.value = recipes;
   }
 
+  Future<void> openYoutube(BuildContext context) async {
+    final url = Uri.parse(recipe.youtubeUrl);
+    final opened = await launchUrl(url, mode: LaunchMode.externalApplication);
+
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Link YouTube belum bisa dibuka.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -544,11 +583,16 @@ class LihatResepPage extends StatelessWidget {
                 ),
           ),
           const SizedBox(height: 8),
-          SelectableText(
+          FilledButton.icon(
+            onPressed: () => openYoutube(context),
+            icon: const Icon(Icons.play_circle_outline),
+            label: const Text('Buka di YouTube'),
+          ),
+          const SizedBox(height: 8),
+          Text(
             recipe.youtubeUrl,
             style: const TextStyle(
               color: Color(0xFF1565C0),
-              decoration: TextDecoration.underline,
             ),
           ),
         ],
@@ -594,6 +638,301 @@ class SimpanResepPage extends StatelessWidget {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+class SimpananMenuPage extends StatelessWidget {
+  const SimpananMenuPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Simpanan Menu')),
+      body: ValueListenableBuilder<List<Recipe>>(
+        valueListenable: savedRecipes,
+        builder: (context, recipes, _) {
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(
+                'Menu Tersimpan',
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Kumpulan menu yang kamu simpan dari halaman resep.',
+                style: TextStyle(height: 1.5),
+              ),
+              const SizedBox(height: 18),
+              if (recipes.isEmpty)
+                const EmptyStateCard(
+                  icon: Icons.bookmark_border,
+                  title: 'Belum ada menu tersimpan',
+                  message: 'Buka detail resep, lalu tekan tombol Simpan Resep.',
+                )
+              else
+                for (final recipe in recipes)
+                  MenuSavedTile(
+                    key: ValueKey(recipe.name),
+                    recipe: recipe,
+                  ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class MenuSavedTile extends StatelessWidget {
+  const MenuSavedTile({super.key, required this.recipe});
+
+  final Recipe recipe;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      child: ListTile(
+        contentPadding: const EdgeInsets.all(10),
+        leading: ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.network(
+            recipe.imageUrl,
+            width: 64,
+            height: 64,
+            fit: BoxFit.cover,
+          ),
+        ),
+        title: Text(
+          recipe.name,
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+        subtitle: Text('${recipe.region} - ${recipe.ingredients.length} bahan'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.pushNamed(
+          context,
+          '/lihat-resep',
+          arguments: recipe,
+        ),
+      ),
+    );
+  }
+}
+
+class ProfilPage extends StatelessWidget {
+  const ProfilPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Profil')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Row(
+              children: [
+                CircleAvatar(
+                  radius: 34,
+                  backgroundColor: Color(0xFFFFE2C5),
+                  child: Icon(Icons.person, size: 38, color: Color(0xFFE07A2D)),
+                ),
+                SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Risma Fatika',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      SizedBox(height: 4),
+                      Text('Pecinta masakan Nusantara'),
+                      SizedBox(height: 4),
+                      Text('rismafatika217@gmail.com'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            'Ringkasan',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+          ),
+          const SizedBox(height: 10),
+          ValueListenableBuilder<List<Recipe>>(
+            valueListenable: savedRecipes,
+            builder: (context, recipes, _) {
+              return Row(
+                children: [
+                  Expanded(
+                    child: ProfileStatCard(
+                      title: 'Resep',
+                      value: '${recipeData.length}',
+                      icon: Icons.restaurant_menu,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ProfileStatCard(
+                      title: 'Disimpan',
+                      value: '${recipes.length}',
+                      icon: Icons.bookmark,
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 18),
+          Text(
+            'Informasi Akun',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+          ),
+          const SizedBox(height: 10),
+          const ProfileInfoTile(
+            icon: Icons.location_on_outlined,
+            title: 'Lokasi',
+            value: 'Indonesia',
+          ),
+          const ProfileInfoTile(
+            icon: Icons.favorite_outline,
+            title: 'Menu Favorit',
+            value: 'Rendang, Soto Ayam, Nasi Goreng',
+          ),
+          const ProfileInfoTile(
+            icon: Icons.schedule,
+            title: 'Aktif',
+            value: 'Siap memasak menu harian',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class ProfileStatCard extends StatelessWidget {
+  const ProfileStatCard({
+    super.key,
+    required this.title,
+    required this.value,
+    required this.icon,
+  });
+
+  final String title;
+  final String value;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: const Color(0xFFE07A2D)),
+          const SizedBox(height: 10),
+          Text(
+            value,
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 2),
+          Text(title),
+        ],
+      ),
+    );
+  }
+}
+
+class ProfileInfoTile extends StatelessWidget {
+  const ProfileInfoTile({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.value,
+  });
+
+  final IconData icon;
+  final String title;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 10),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      child: ListTile(
+        leading: Icon(icon, color: const Color(0xFFE07A2D)),
+        title: Text(title),
+        subtitle: Text(value),
+      ),
+    );
+  }
+}
+
+class EmptyStateCard extends StatelessWidget {
+  const EmptyStateCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, size: 46, color: const Color(0xFFE07A2D)),
+          const SizedBox(height: 10),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(height: 1.4),
+          ),
+        ],
       ),
     );
   }
