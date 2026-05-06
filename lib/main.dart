@@ -9,12 +9,23 @@ class ResepNusantaraApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const seed = Color(0xFFE07A2D);
+
     return MaterialApp(
-      title: 'Resep Nusantara',
       debugShowCheckedModeBanner: false,
+      title: 'Resep Nusantara',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0F766E)),
         useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(seedColor: seed),
+        scaffoldBackgroundColor: const Color(0xFFFFF8F3),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: Colors.white,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
+        ),
       ),
       initialRoute: '/',
       routes: {
@@ -46,13 +57,13 @@ const List<Recipe> recipeData = [
   Recipe(
     name: 'Ayam Pop',
     region: 'Sumatera Barat',
-    description: 'Ayam rebus khas Minang dengan rasa gurih ringan.',
+    description: 'Ayam rebus khas Minang yang lembut dan gurih.',
     ingredients: [
       '1 ekor ayam kampung, potong 4',
       '5 siung bawang putih',
       '2 cm jahe',
       'Garam secukupnya',
-      'Air kelapa 800 ml',
+      '800 ml air kelapa',
     ],
     steps: [
       'Lumuri ayam dengan garam dan bawang putih halus.',
@@ -65,7 +76,7 @@ const List<Recipe> recipeData = [
   Recipe(
     name: 'Rawon',
     region: 'Jawa Timur',
-    description: 'Sup daging berkuah hitam dengan keluak.',
+    description: 'Sup daging berkuah hitam kaya rempah dan keluak.',
     ingredients: [
       '500 gr daging sapi',
       '4 buah keluak',
@@ -84,7 +95,7 @@ const List<Recipe> recipeData = [
   Recipe(
     name: 'Coto Makassar',
     region: 'Sulawesi Selatan',
-    description: 'Soto daging dengan kuah kacang rempah.',
+    description: 'Soto daging dengan kuah kacang yang gurih pekat.',
     ingredients: [
       '500 gr daging sapi',
       '100 gr kacang tanah sangrai',
@@ -110,28 +121,47 @@ class HomePage extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 40),
-              Text(
-                'Resep Masakan\nNusantara',
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+              const SizedBox(height: 24),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFE07A2D), Color(0xFFF5A65B)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Temukan resep autentik dari berbagai daerah Indonesia.',
-                style: Theme.of(context).textTheme.bodyLarge,
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Resep Nusantara',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 30,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    SizedBox(height: 8),
+                    Text(
+                      'Jelajahi resep tradisional Indonesia dari dapurmu.',
+                      style: TextStyle(color: Colors.white, fontSize: 15),
+                    ),
+                  ],
+                ),
               ),
               const Spacer(),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: () => Navigator.pushNamed(context, '/login'),
-                  child: const Text('Mulai'),
+                  child: const Text('Masuk dan Mulai'),
                 ),
               ),
             ],
@@ -150,18 +180,14 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
+  final emailController = TextEditingController();
+  final passwordController = TextEditingController();
 
   @override
   void dispose() {
-    _emailController.dispose();
-    _passwordController.dispose();
+    emailController.dispose();
+    passwordController.dispose();
     super.dispose();
-  }
-
-  void _submit() {
-    Navigator.pushReplacementNamed(context, '/beranda');
   }
 
   @override
@@ -173,27 +199,29 @@ class _LoginPageState extends State<LoginPage> {
         child: Column(
           children: [
             TextField(
-              controller: _emailController,
+              controller: emailController,
               decoration: const InputDecoration(
                 labelText: 'Email',
-                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.mail_outline),
               ),
             ),
             const SizedBox(height: 12),
             TextField(
-              controller: _passwordController,
+              controller: passwordController,
               obscureText: true,
               decoration: const InputDecoration(
                 labelText: 'Password',
-                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.lock_outline),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
             SizedBox(
               width: double.infinity,
               child: FilledButton(
-                onPressed: _submit,
-                child: const Text('Masuk'),
+                onPressed: () {
+                  Navigator.pushReplacementNamed(context, '/beranda');
+                },
+                child: const Text('Login'),
               ),
             ),
           ],
@@ -211,13 +239,13 @@ class BerandaPage extends StatefulWidget {
 }
 
 class _BerandaPageState extends State<BerandaPage> {
-  final TextEditingController _searchController = TextEditingController();
-  final List<Recipe> _lastViewed = [];
+  final searchController = TextEditingController();
+  final List<Recipe> lastViewed = [];
 
-  List<Recipe> get _suggested => recipeData.take(3).toList();
+  List<Recipe> get suggestion => recipeData.take(3).toList();
 
-  List<Recipe> get _searchResults {
-    final q = _searchController.text.trim().toLowerCase();
+  List<Recipe> get searchResults {
+    final q = searchController.text.trim().toLowerCase();
     if (q.isEmpty) return const [];
     return recipeData.where((r) {
       return r.name.toLowerCase().contains(q) ||
@@ -225,76 +253,69 @@ class _BerandaPageState extends State<BerandaPage> {
     }).toList();
   }
 
-  void _openRecipe(Recipe recipe) {
+  void openRecipe(Recipe recipe) {
     setState(() {
-      _lastViewed.removeWhere((r) => r.name == recipe.name);
-      _lastViewed.insert(0, recipe);
-      if (_lastViewed.length > 5) _lastViewed.removeLast();
+      lastViewed.removeWhere((e) => e.name == recipe.name);
+      lastViewed.insert(0, recipe);
+      if (lastViewed.length > 6) lastViewed.removeLast();
     });
 
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => RecipeDetailPage(recipe: recipe),
-      ),
+      MaterialPageRoute(builder: (_) => RecipeDetailPage(recipe: recipe)),
     );
   }
 
-  Widget _recipeCard(Recipe recipe) {
+  Widget recipeCard(Recipe recipe) {
     return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       child: ListTile(
-        title: Text(recipe.name),
-        subtitle: Text('${recipe.region} • ${recipe.description}'),
+        onTap: () => openRecipe(recipe),
+        leading: const CircleAvatar(child: Icon(Icons.restaurant_menu)),
+        title: Text(recipe.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text('${recipe.region} - ${recipe.description}'),
         trailing: const Icon(Icons.chevron_right),
-        onTap: () => _openRecipe(recipe),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final results = _searchResults;
-
+    final results = searchResults;
     return Scaffold(
       appBar: AppBar(title: const Text('Beranda')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           TextField(
-            controller: _searchController,
+            controller: searchController,
             onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(
               hintText: 'Cari resep, contoh: ayam pop',
               prefixIcon: Icon(Icons.search),
-              border: OutlineInputBorder(),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           Text('Saran Resep', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
-          for (final recipe in _suggested) _recipeCard(recipe),
-          const SizedBox(height: 16),
-          Text(
-            'Resep Terakhir Dilihat',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
+          for (final item in suggestion) recipeCard(item),
+          const SizedBox(height: 12),
+          Text('Resep Terakhir Dilihat', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
-          if (_lastViewed.isEmpty)
+          if (lastViewed.isEmpty)
             const Text('Belum ada resep yang dibuka.')
           else
-            for (final recipe in _lastViewed) _recipeCard(recipe),
-          const SizedBox(height: 16),
-          Text(
-            'Hasil Pencarian',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
+            for (final item in lastViewed) recipeCard(item),
+          const SizedBox(height: 12),
+          Text('Hasil Pencarian', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
-          if (_searchController.text.isEmpty)
-            const Text('Ketik kata kunci untuk mulai mencari resep.')
+          if (searchController.text.isEmpty)
+            const Text('Ketik kata kunci untuk mulai mencari.')
           else if (results.isEmpty)
             const Text('Resep tidak ditemukan.')
           else
-            for (final recipe in results) _recipeCard(recipe),
+            for (final item in results) recipeCard(item),
         ],
       ),
     );
@@ -316,29 +337,28 @@ class RecipeDetailPage extends StatelessWidget {
           Text(
             recipe.name,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w800,
             ),
           ),
           const SizedBox(height: 4),
-          Text(recipe.region, style: Theme.of(context).textTheme.bodyMedium),
-          const SizedBox(height: 12),
+          Text(recipe.region),
+          const SizedBox(height: 8),
           Text(recipe.description),
           const SizedBox(height: 20),
           Text('Bahan', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
-          for (final item in recipe.ingredients)
+          for (final ingredient in recipe.ingredients)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
-              child: Text('• $item'),
+              child: Text('- $ingredient'),
             ),
-          const SizedBox(height: 20),
-          Text(
-            'Langkah Step-by-Step',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
+          const SizedBox(height: 18),
+          Text('Langkah Step by Step', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
           for (var i = 0; i < recipe.steps.length; i++)
             Card(
+              elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               child: ListTile(
                 leading: CircleAvatar(child: Text('${i + 1}')),
                 title: Text(recipe.steps[i]),
